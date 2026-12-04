@@ -26,12 +26,35 @@ test('missing motion channels are unknown, not invented from brake input, lights
 });
 test('G force uses all three axes, records peak, ignores pause and preserves peak across unavailable samples',()=>{
   const metric=new GForce(),p=packet([0,0,-20],[3*G,4*G,0]);
-  assert.deepEqual(metric.update(p),{current:5,peak:5});
+  assert.deepEqual(metric.update(p),{current:5,peak:5,longitudinal:0,lateral:3});
   p.values['truck.local.acceleration.linear.x']=0;p.values['truck.local.acceleration.linear.y']=G;
-  assert.deepEqual(metric.update(p),{current:1,peak:5});
-  p.paused=true;p.values['truck.local.acceleration.linear.y']=100*G;assert.deepEqual(metric.update(p),{current:1,peak:5});
-  p.paused=false;delete p.values['truck.local.acceleration.linear.y'];assert.deepEqual(metric.update(p),{current:null,peak:5});
-  metric.reset();assert.equal(metric.peak,null);
+  assert.deepEqual(metric.update(p),{current:1,peak:5,longitudinal:0,lateral:0});
+  p.paused=true;p.values['truck.local.acceleration.linear.y']=100*G;assert.deepEqual(metric.update(p),{current:1,peak:5,longitudinal:0,lateral:0});
+  p.paused=false;delete p.values['truck.local.acceleration.linear.y'];assert.deepEqual(metric.update(p),{current:null,peak:5,longitudinal:0,lateral:0});
+  metric.reset();assert.deepEqual(metric.update({paused:true}),{current:null,peak:null,longitudinal:null,lateral:null});
+});
+test('directional G uses forward/right positive signs and freezes both axes while paused',()=>{
+  const metric=new GForce(),p=packet([0,0,-20],[.25*G,0,-.5*G]);
+  let result=metric.update(p);
+  assert.equal(result.longitudinal,.5);assert.equal(result.lateral,.25);
+  assert.ok(Math.abs(result.current-Math.hypot(.25,.5))<1e-12,'total G retains all-axis magnitude');
+  p.values['truck.local.acceleration.linear.x']=-.25*G;p.values['truck.local.acceleration.linear.z']=.5*G;
+  p.paused=true;assert.deepEqual(metric.update(p),result);
+  p.paused=false;result=metric.update(p);
+  assert.equal(result.longitudinal,-.5);assert.equal(result.lateral,-.25);
+  metric.reset();assert.deepEqual(metric.update({paused:true}),{current:null,peak:null,longitudinal:null,lateral:null});
+});
+test('directional G channels remain independently available when another axis is missing or invalid',()=>{
+  for(const value of [undefined,null,NaN,Infinity]){
+    for(const axis of ['x','y','z']){
+      const metric=new GForce(),p=packet([0,0,-20],[.25*G,G,-.5*G]);
+      const previous=metric.update(p);p.values['truck.local.acceleration.linear.'+axis]=value;
+      const result=metric.update(p);
+      assert.equal(result.current,null);assert.equal(result.peak,previous.peak);
+      assert.equal(result.lateral,axis==='x'?null:.25);
+      assert.equal(result.longitudinal,axis==='z'?null:.5);
+    }
+  }
 });
 test('G peak is tracked outside motion page and resets with existing trip action',()=>{
   const d=new Dashboard(),cfg=settings(),p=packet([0,0,-20],[0,0,.8*G]);

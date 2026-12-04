@@ -1,77 +1,67 @@
 English | [简体中文](QUICKSTART.zh-CN.md)
 
-# Beginner Quick Start
+# Install and set up
 
-![Quick Start](assets/quickstart-en.png)
+This guide covers the FlexDesigner plugin, the ETS2 game bridge and the button bindings. Have your FlexBar connected before starting. FlexDesigner 2.2.5 is recommended; passenger jobs require ETS2 1.62 passenger telemetry.
 
-## 1. Prepare FlexDesigner
+## 1. Download the two files
 
-Install/update FlexDesigner from the device vendor and connect FlexBar. The manifest minimum is 2.0.6.
+Open the [latest release](https://github.com/ASJS-CAT/ETS2-FlexBar-Dashboard/releases/latest) and download:
 
-**EXPECTED RESULT：** FlexDesigner detects your FlexBar.
+- `com.local.ets2rally.flexplugin` — the FlexBar dashboard.
+- `ets2-flexbar.dll` — the game bridge that supplies readings and button inputs.
 
-## 2. Install the RC plugin
+Use the files from the same release. **If upgrading to the passenger version, replace both files.** The old bridge cannot send the new passenger fields. Your saved settings and game bindings can stay.
 
-Download the .flexplugin and ets2-flexbar.dll from the same approved RC. Compare their SHA-256 values against SHA256SUMS.txt (PowerShell: Get-FileHash -Algorithm SHA256 <file>). Import the .flexplugin through FlexDesigner’s plugin installation/import control.
+## 2. Install the dashboard in FlexDesigner
 
-**EXPECTED RESULT：** ETS2 Rally Dashboard appears in the plugin library.
+Import the `.flexplugin` using FlexDesigner's plugin installation control. Find **ETS2 FlexBar Dashboard** in the plugin library, drag its Dashboard item onto a page and give it the full bar width. Apply the page to your FlexBar.
 
-## 3. Add the launcher
+The bar will show the ETS2 launcher. You will tap it to enter the dashboard after setup.
 
-Drag the Dashboard item onto a FlexBar page, give it the full bar width, and apply/upload that page using FlexDesigner.
+## 3. Install the game bridge
 
-**EXPECTED RESULT：** The bar shows ETS2 FLEXBAR / TAP TO OPEN DASHBOARD.
+Completely exit ETS2. In Steam, right-click the game and choose **Manage → Browse local files**. Under that game folder, create `bin/win_x64/plugins` if needed, then place `ets2-flexbar.dll` there. Back up and replace the existing file when upgrading.
 
-## 4. Install the game bridge before launching ETS2
+The finished path is:
 
-Close ETS2. In Steam, open ETS2 → Manage → Browse local files. In that actual game root, create bin/win_x64/plugins if absent. Back up an existing ets2-flexbar.dll and copy the RC DLL there. Do not put it in Documents/mod or the FlexDesigner plugin folder. No extra SDK headers need to be installed by users.
+```text
+<ETS2 installation>/bin/win_x64/plugins/ets2-flexbar.dll
+```
 
-**EXPECTED RESULT：** The exact relative path is bin/win_x64/plugins/ets2-flexbar.dll.
+The DLL belongs in the game installation, not the Documents mod folder or the FlexDesigner folder.
 
-## 5. Start ETS2 and confirm SDK loading
+Start ETS2 and accept the SDK plugin prompt if it appears. Load a driving save, then tap the ETS2 launcher on FlexBar. The waiting screen changes to live readings when the game connects.
 
-Start the Windows x64 game. If ETS2 displays its SDK/plugin confirmation, accept it to load the installed bridge. Inspect the game’s game.log.txt if the plugin cannot load.
+## 4. Choose a display style
 
-**EXPECTED RESULT：** The bridge logs [Flexbar] Telemetry ready and the Input SDK device becomes available.
+Open the plugin settings in FlexDesigner. Choose the interface language, dashboard language and RALLY, MINT or AMBER theme, then save.
 
-## 6. Enter DirectDraw
+For **Dot Matrix LED**, select its scope: speed/gear only, speed/gear plus information, or all three areas including button labels. Scroll speed and fuel layout are in the same settings page.
 
-Tap the launcher on FlexBar once. Launcher is an entry action, not an OFFLINE screen.
+## 5. Bind the game buttons
 
-**EXPECTED RESULT：** Dashboard opens. It may show waiting/offline before telemetry becomes available.
+1. Enable **Binding Mode** in plugin settings and save.
+2. In **ETS2 → Options → Controls**, select or add the **Flexbar Rally** input device.
+3. Open the game's key/button bindings, select a function, then tap the corresponding FlexBar button.
+4. Use **NEXT SET** on the bar for the other input groups.
+5. Disable Binding Mode and save when finished.
 
-## 7. Load a save and enter the truck
+With the vehicle stationary, try the lights or hazard button and check that the game responds. See the [complete binding table](CONTROLS.md) for every button, including hold gestures.
 
-Load your normal driving profile/save.
+## 6. Use the carousels and passenger panel
 
-**EXPECTED RESULT：** CONNECTED telemetry produces the driving dashboard. An explicit game pause produces PAUSED; not every menu sends a pause event.
+Tap the left theme/page label to change pages. Tap the middle information area to advance its carousel. Hold the central job or trailer information carousel to return to the default vehicle-information carousel.
 
-## 8. Choose language and theme
+During a passenger job, the default carousel adds the stop list, navigation remaining distance and route total. The right side displays satisfaction, its trend, longitudinal G and lateral G. Tap that panel to bring back the buttons; it returns after one carousel interval without input. Freight jobs use the regular view.
 
-Open plugin Settings, choose Language and Dashboard language (English, Chinese, or follow), choose a theme and Save.
+## If something is missing
 
-**EXPECTED RESULT：** Labels change and settings survive restart; theme changes retain the current page.
+- **Waiting for ETS2:** check the bridge path and the SDK prompt. Game startup details are in `Documents/Euro Truck Simulator 2/game.log.txt`.
+- **No passenger fields:** confirm both release files were updated and restart ETS2 with a passenger job.
+- **Readings work, buttons do not:** check the Flexbar Rally device and bindings in ETS2, then turn Binding Mode off.
+- **Connection keeps changing:** close duplicate copies of the plugin. It uses local UDP ports `29762` and `29763`.
 
-## 9. Bind the generic input device
+Plugin logs are in `%APPDATA%/FlexDesigner/data/plugins/com.local.ets2rally/logs/`. Include the game, plugin and FlexDesigner versions when [reporting a problem](https://github.com/ASJS-CAT/ETS2-FlexBar-Dashboard/issues).
 
-Enable Binding Mode in plugin Settings. In ETS2 Options → Controls, select/add Flexbar Rally. In the relevant key/button binding screen, select a game action, then tap its FlexBar input. Use NEXT SET for the three sets. Consult CONTROLS.md; names may differ with ETS2 language.
-
-**EXPECTED RESULT：** The binding field shows an input from Flexbar Rally; each desired function has its own binding.
-
-## 10. Finish binding and test safely
-
-Disable Binding Mode and Save. Keep the game in the foreground and the truck stationary. Test lights and hazard, then parking brake. Watch the actual game and telemetry feedback.
-
-**EXPECTED RESULT：** Game actions occur; persistent highlights follow telemetry. Camera/mirror do not latch a fake ON state.
-
-## 11. Try pages and lifecycle
-
-Tap the left page indicator; tap the default/JOB/T-INFO carousel; test PAUSED, Alt+Tab and reconnect. Check RELEASE_CHECKLIST.md.
-
-**EXPECTED RESULT：** Pages advance once per tap; the trip survives transient focus/transport changes.
-
-## 12. If something fails
-
-Check the DLL path, game.log.txt, FlexDesigner plugin logs, device bindings and UDP 29762/29763 conflicts. Disable duplicate copies. Share a redacted bug report with exact versions.
-
-**EXPECTED RESULT：** A reproducible report identifies whether the failure is entry, telemetry or input binding.
+[Back to project overview](../README.md)

@@ -1,4 +1,5 @@
 'use strict';
+const {PASSENGER_TOUCH,passengerInfoAvailable,passengerView}=require('./passenger-controls.cjs');
 const dgram=require('node:dgram');
 const {performance}=require('node:perf_hooks');
 const {settings,decode,isDefaultCarousel,isInformationCarousel}=require('./model.cjs');
@@ -80,8 +81,13 @@ function startRuntime(plugin,logger,options={}) {
   plugin.on('device.touch',e=>{
     stats.touchEvents++;
     const s=sessions.get(e.serialNumber); if(!s||s.deviceDisconnected||!hostConnected) return;
-    const now=clock(),v=rally.advance(now,cfg);
+    const now=clock(),base=rally.advance(now,cfg),shown=s.presented?.view;
+    // 先按用户实际看到的右侧页面接收触摸；不能把“显示按钮”的轻点传给隐藏的车辆控制。
+    if(!shown?.passengerInfoVisible&&e.x>=LAYOUT.controlsStart&&e.x<LAYOUT.width&&e.y>=0&&e.y<60&&passengerInfoAvailable(base,cfg))
+      s.passengerControlsUntil=now+cfg.cycleSeconds*1000;
+    const v=passengerView(base,s,now,cfg);
     let controls=[PAGE_SELECTOR,...(v.quick?.controls||[])];
+    if(shown?.passengerInfoVisible)controls=[PAGE_SELECTOR,PASSENGER_TOUCH];
     const shownCarousel=s.presented?.view;
     if(sameCarousel(v,shownCarousel))controls.push({id:'carousel_next',local:true,x:LAYOUT.dataStart,w:LAYOUT.controlsStart-LAYOUT.dataStart});
     if(e.state==='down')s.carouselDown=sameCarousel(v,shownCarousel)?{view:shownCarousel,dashboard:rally.dash}:null;
@@ -104,7 +110,8 @@ function startRuntime(plugin,logger,options={}) {
     if(action.feedback){Promise.resolve(plugin.sendControlCommand?.(e.serialNumber,'haptic.click')).catch(err=>logger.warn?.(err.message));return;}
     if(action.cancelled)return;
     stats.touchActions++;
-    if(action.id==='section_next') {if(action.long)rally.resetTrip();else s.dash.nextSection();}
+    if(action.id==='passenger_controls')s.passengerControlsUntil=now+cfg.cycleSeconds*1000;
+    else if(action.id==='section_next') {if(action.long)rally.resetTrip();else s.dash.nextSection();}
     else if(action.id==='carousel_next'){
       if(s.carouselDown?.dashboard!==rally.dash||!sameCarousel(v,s.carouselDown.view))return;
       if(action.long&&['job','trailer'].includes(v.page)){
@@ -139,7 +146,7 @@ function startRuntime(plugin,logger,options={}) {
       rally:rally.status(),lifecycle:{hostConnected,views:[...savedViews].map(([serial,s])=>({serial,uid:s.key.uid,active:sessions.has(serial),uiMode:s.view?.page,section:rally.dash.section})),transitions},
       paused:packet?.paused, input:packet?.input, activeSessions:sessions.size,config:cfg,udpBound:ready,
       host:options.getDiagnostics?.()||null,fonts:require('./fonts.cjs').fontDiagnostics,telemetryText:Object.fromEntries(Object.entries(packet?.values||{}).filter(([k,v])=>typeof v==='string')),lights:Object.fromEntries(Object.entries(packet?.values||{}).filter(([k])=>k.startsWith('truck.light.'))),
-      stats:{...stats},rpm:{sdkLimit:packet?.values?.['rpm.limit']??null,dialMax:cfg.rpmScaleMax||packet?.values?.['rpm.limit']||2500},version:'1.1.3',lastPacketAgeMs:Number.isFinite(received)?Math.round(clock()-received):null});
+      stats:{...stats},rpm:{sdkLimit:packet?.values?.['rpm.limit']??null,dialMax:cfg.rpmScaleMax||packet?.values?.['rpm.limit']||2500},version:'1.2.0',lastPacketAgeMs:Number.isFinite(received)?Math.round(clock()-received):null});
     if(p.action==='status')return options.refreshDiagnostics?options.refreshDiagnostics().then(status):status();
     return {error:'Unknown action'};
   });
@@ -176,7 +183,7 @@ function startRuntime(plugin,logger,options={}) {
     for(const [serial,s] of sessions) {
       if(!hostConnected||s.deviceDisconnected||s.busy||now<s.next)continue;
       s.next=now+1000/cfg.fps;
-      const previousPage=s.view?.page;s.view=rally.view(cfg);
+      const previousPage=s.view?.page;s.view=passengerView(rally.view(cfg),s,now,cfg);
       if(previousPage!==s.view.page)log('ui.mode',{serial,from:previousPage??null,to:s.view.page,reason:rally.reason,sessionId:rally.id});
       s.view.hold=s.touch.progress(now);
       s.view.pressed=s.touch.down?.button?.id==='ack'?{id:'ack'}:s.pressed&&now<s.pressed.until?s.pressed:null;

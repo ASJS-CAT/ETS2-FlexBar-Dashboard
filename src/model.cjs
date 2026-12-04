@@ -1,5 +1,6 @@
 'use strict';
 const {GForce}=require('./driving-metrics.cjs');
+const {PassengerSatisfaction,UNKNOWN:SATISFACTION_UNKNOWN}=require('./passenger-satisfaction.cjs');
 const MANUAL_PANELS=Object.freeze({job:Object.freeze(['job_overview','job_timing','job_distance']),trailer:Object.freeze(['trailer_status','trailer_damage'])});
 const {TelemetryState,DrivingContext,QuickControlResolver,PINNABLE,CAPABILITIES}=require('./quick-controls.cjs');
 const DEFAULTS = Object.freeze({ language:'zh',dashboardLanguage:'en',rpmScaleMax:2500,gearFontSize:42,rpmScaleFormat:'full',rpmLabelCount:6,warningRotationSeconds:2,locationRotationSeconds:8,refuelExitSeconds:1.8,paymentSeconds:3,controlOrder:[],hiddenControls:[], fps: 20, units: 'kmh', theme:'rally', manualPageHoldCycles:3, brakePageHoldSeconds:3,
@@ -37,10 +38,19 @@ function decode(buffer) {
         !p.values || Array.isArray(p.values) || typeof p.values !== 'object') return null;
     const values = Object.create(null);
     const textKeys=new Set(['job.source.city.alternate','job.destination.city.alternate','job.cargo','job.source.city','job.destination.city','job.source.company','job.destination.company']);
+    const busStopKeys=new Set(['job.bus.source.stop','job.bus.destination.stop']);
+    const busList=[];let busListBytes=Buffer.byteLength('"job.bus.stops.complete":1,');
     for (const [k,v] of Object.entries(p.values)) {
       if (typeof v === 'number' && Number.isFinite(v)) values[k] = v;
       else if (textKeys.has(k)&&typeof v==='string'&&v.length<=96) values[k]=v;
+      else if (busStopKeys.has(k)&&typeof v==='string'&&Buffer.byteLength(v,'utf8')<=256) values[k]=v;
+      else if (/^job\.bus\.stop\.(?:[0-9]|[1-5][0-9]|6[0-3])$/.test(k)&&typeof v==='string'&&Buffer.byteLength(v,'utf8')<=256){
+        busList.push([k,v]);busListBytes+=Buffer.byteLength(JSON.stringify(k)+':'+JSON.stringify(v)+',');
+      }
     }
+    // 列表与桥接使用同一个预算；超限时整表丢弃，不把前半条线路当成全部站点。
+    if(busListBytes<=4096)for(const [k,v]of busList)values[k]=v;
+    else values['job.bus.stops.complete']=0;
     const payments=Array.isArray(p.payments)?p.payments.filter(e=>e&&typeof e.id==='string'&&e.id.length<80&&Number.isFinite(e.amount)&&e.amount>0&&['toll','fine','ferry','train','cancel'].includes(e.type)).slice(-32):[];
     const sessionId=typeof p.sessionId==='string'&&p.sessionId.length<=96?p.sessionId:null;
     const processId=Number.isInteger(p.processId)&&p.processId>0&&p.processId<=0xffffffff?p.processId:null;
@@ -50,6 +60,18 @@ function decode(buffer) {
 }
 const value = (p,k) => p?.values?.[k] ?? null;
 const yes = (p,k) => value(p,k) === 1;
+function busStops(p){
+  const count=value(p,'job.bus.stage.count'),names=[];
+  let complete=yes(p,'job.bus.active')&&yes(p,'job.bus.stops.complete')&&Number.isInteger(count)&&count>0&&count<=64;
+  if(complete)for(let i=0;i<count;i++){
+    const name=value(p,'job.bus.stop.'+i);
+    if(typeof name!=='string'||!name.trim()||Buffer.byteLength(name,'utf8')>256){complete=false;break;}
+    names.push(name);
+  }
+  const current=value(p,'job.bus.destination.stop'),planned=value(p,'job.bus.planned.distance.km');
+  return {complete,names:complete?names:[],current:typeof current==='string'&&current.trim()?current:null,
+    plannedKm:Number.isInteger(planned)&&planned>=0&&planned<=0xffffffff?planned:null};
+}
 const PAGES = ['job','trailer','brake'];
 const BRAKE_THRESHOLD=0.08;
 class TripConsumption{
@@ -75,7 +97,7 @@ class Dashboard {
   constructor() { this.gForce=new GForce();this.manualPanelOffset=0;this.manualPanelEpoch=0;this.manualRevision=0;this.manual = null; this.until = 0; this.ack = '';this.acknowledged=new Set(); this.tripBase = null;
     this.overspeedActive=false;this.overspeedNoticeUntil=0;this.lastFuel=null;this.lastSeq=null;this.refuelUntil=0;
     this.tollQueue=[];this.paymentIds=new Set();this.lastTollId=null;this.lastViewNow=null;this.brakingUntil=0;this.section=0;this.manualRemainingMs=0;this.manualElapsedMs=0;
-    this.context=new DrivingContext();this.quick=new QuickControlResolver();this.consumption=new TripConsumption();this.bindingPage=0;this.adblueFill={last:null,seq:null,until:0}; }
+    this.context=new DrivingContext();this.quick=new QuickControlResolver();this.consumption=new TripConsumption();this.passengerSatisfaction=new PassengerSatisfaction();this.bindingPage=0;this.adblueFill={last:null,seq:null,until:0}; }
   select(page,now,cfg){if(PAGES.includes(page)){this.manualRevision++;this.manualPanelOffset=0;this.manualPanelEpoch=0;this.lastViewNow=now;this.manualWasVisible=false;this.manual=page;this.manualRemainingMs=cfg.manualPageHoldCycles*cfg.cycleSeconds*1000;this.manualElapsedMs=0;this.until=now+this.manualRemainingMs;}}
   auto() { this.manual = null; this.manualRemainingMs=0;this.manualElapsedMs=0;this.until = 0; }
   acknowledge(id){if(id)this.acknowledged.add(id);}
@@ -100,8 +122,10 @@ class Dashboard {
   resetTrip(p) { this.tripBase = value(p,'truck.odometer');this.consumption.reset();this.gForce.reset(); }
   view(p, received, now, cfg) {
     const fresh = p && now - received < 1500 && p.connected;
-    if(p?.connected&&!fresh&&this.lastRendered)return {...this.lastRendered,inputReady:false,connectionState:'STALE'};
-    if (!p?.connected) return {page:'offline',p:null,alerts:[],mode:'AUTO',overspeed:false,refueling:false,panel:'fuel',section:this.section,inputReady:false,quick:{controls:[],previous:[],transition:1}};
+    if(!fresh)this.passengerSatisfaction.reset();
+    const passengerSatisfaction=fresh?this.passengerSatisfaction.update(p,now):SATISFACTION_UNKNOWN;
+    if(p?.connected&&!fresh&&this.lastRendered)return {...this.lastRendered,passengerSatisfaction,inputReady:false,connectionState:'STALE'};
+    if (!p?.connected) return {page:'offline',p:null,alerts:[],mode:'AUTO',overspeed:false,refueling:false,panel:'fuel',section:this.section,inputReady:false,passengerSatisfaction,quick:{controls:[],previous:[],transition:1}};
     const speed = value(p,'truck.speed'); const kmh = speed === null ? null : Math.abs(speed) * 3.6;
     const rpm = value(p,'truck.engine.rpm'); const gear = value(p,'truck.displayed.gear');
     const odo = value(p,'truck.odometer');
@@ -164,8 +188,9 @@ class Dashboard {
     const manualVisible=this.manual&&page===this.manual&&!p.paused;
     if(manualVisible&&this.manualWasVisible){this.manualRemainingMs=Math.max(0,this.manualRemainingMs-rawDelta);this.manualElapsedMs+=rawDelta;this.until=now+this.manualRemainingMs;}
     this.manualWasVisible=!!manualVisible;
-    const cycleMs=cfg.cycleSeconds*1000,carouselIndex=this.carouselIndex(now,cfg),basePanel=cfg.cyclePanels[carouselIndex%cfg.cyclePanels.length];
-    const drivePanel=basePanel==='systems'?(Math.floor(carouselIndex/cfg.cyclePanels.length)%2?'systems_brake':'systems_engine'):basePanel;
+    const cyclePanels=yes(p,'job.bus.active')?[...cfg.cyclePanels,'bus_stops']:cfg.cyclePanels;
+    const cycleMs=cfg.cycleSeconds*1000,carouselIndex=this.carouselIndex(now,cfg),basePanel=cyclePanels[carouselIndex%cyclePanels.length];
+    const drivePanel=basePanel==='systems'?(Math.floor(carouselIndex/cyclePanels.length)%2?'systems_brake':'systems_engine'):basePanel;
     const manualIndex=this.manualPanelOffset+Math.floor(Math.max(0,this.manualElapsedMs-this.manualPanelEpoch)/cycleMs);
     const panel=page==='refueling'?'fuel':(page==='drive'||page==='reverse')?drivePanel:
       MANUAL_PANELS[page]?MANUAL_PANELS[page][manualIndex%MANUAL_PANELS[page].length]:page==='brake'||page==='braking'?'braking':'fuel';
@@ -175,7 +200,9 @@ class Dashboard {
     const consumptionL100=p.paused?this.consumption.output:this.consumption.update(fuel,odo,p.seq);
     // Display-only animation clock, derived from the existing page timer (including manual taps).
     const panelElapsedMs=Math.max(0,MANUAL_PANELS[page]?this.manualElapsedMs-this.manualPanelEpoch:now-(this.carouselEpoch||0))%cycleMs;
-    return this.lastRendered={ now,page, p, kmh, rpm, gear, fuelPercent, alerts, alertId, urgent,carouselIndex,panelElapsedMs,manualRevision:this.manualRevision,gForce:this.gForce.update(p),
+    // 每一轮站点页贡献一个cycle，下一次进入继续前次进度，而不是永远从第一站开始。
+    const busStopsElapsedMs=Math.max(0,Math.floor(carouselIndex/cyclePanels.length)*cycleMs+panelElapsedMs);
+    return this.lastRendered={ now,page, p, kmh, rpm, gear, fuelPercent, alerts, alertId, urgent,carouselIndex,panelElapsedMs,busStopsElapsedMs,passengerSatisfaction,manualRevision:this.manualRevision,gForce:this.gForce.update(p),
       mode: this.manual ? 'MANUAL' : 'AUTO', trip: odo === null ? null : Math.max(0, odo - this.tripBase),
       inputReady: fresh && p.input && (!p.paused || cfg.bindingMode),overspeed:this.overspeedActive,
       adblue,adbluePercent,adblueRefilling,acknowledgedWarnings:alerts.filter(a=>a.acknowledged),refueling,braking,brakeActive,brakeForce:brake,panel,context,quick,section:this.section,manualRemainingMs:this.manualRemainingMs,consumptionL100,warningQueue:alerts,activeAlert,warningIndex:activeAlert?alerts.indexOf(activeAlert)+1:0,tollNotice };
@@ -183,4 +210,4 @@ class Dashboard {
 }
 function isDefaultCarousel(v){return !!v&&['drive','reverse'].includes(v.page)&&(!v.connectionState||v.connectionState==='CONNECTED');}
 function isInformationCarousel(v){return isDefaultCarousel(v)||!!(v&&MANUAL_PANELS[v.page]&&(!v.connectionState||v.connectionState==='CONNECTED'));}
-module.exports = { DEFAULTS, settings, decode, value, yes, Dashboard, PAGES,TripConsumption,BRAKE_THRESHOLD,isDefaultCarousel,isInformationCarousel,MANUAL_PANELS };
+module.exports = { DEFAULTS, settings, decode, value, yes, busStops, Dashboard, PAGES,TripConsumption,BRAKE_THRESHOLD,isDefaultCarousel,isInformationCarousel,MANUAL_PANELS };

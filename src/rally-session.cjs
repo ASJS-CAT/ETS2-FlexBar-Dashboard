@@ -48,6 +48,8 @@ class RallySession {
     const p=this.packet,age=now-this.received;
     const next=!p?'WAITING':!p.connected?'DISCONNECTED':age>=1500?'STALE':p.paused?'PAUSED':!this.hasTelemetry?'WAITING':'CONNECTED';
     const active=next==='CONNECTED',delta=this.lastTick===null?0:Math.max(0,now-this.lastTick);
+    // 暂停/断流期间不延续满意度趋势；恢复后重新建立基准。
+    if(!active)this.dash.passengerSatisfaction.reset();
     if(active&&this.state==='CONNECTED'){
       this.now+=delta;
       if(Math.abs(value(p,'truck.speed')||0)*3.6>=1)this.elapsedDrivingMs+=delta;
@@ -68,6 +70,7 @@ class RallySession {
     const paused=this.state==='PAUSED'||(this.state==='STALE'&&this.packet?.paused);
     return {...base,page:paused?'paused':base.page,p:paused?{...(base.p||this.packet),paused:true}:frozen&&base.p?{...base.p,paused:true}:base.p,
       connectionState:this.state,foreground:this.foreground,
+      passengerSatisfaction:this.state==='CONNECTED'?base.passengerSatisfaction:{value:null,trend:'UNKNOWN'},
       inputReady:this.state==='CONNECTED'?!!this.packet?.input:
         this.state==='PAUSED'&&cfg.bindingMode&&!!this.packet?.input};
   }

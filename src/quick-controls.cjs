@@ -23,7 +23,7 @@ class TelemetryState{
   lightState(){const low=val(this.packet,'truck.light.beam.low'),high=val(this.packet,'truck.light.beam.high'),parking=val(this.packet,'truck.light.parking');return high===1?(low===1?'LOW + HIGH':'HIGH BEAM'):low===1?'LOW BEAM':parking===1?'POSITION':low===0&&high===0?'OFF':'UNKNOWN';}
   get reversing(){return this.gear!=null&&this.gear<0;}get stopped(){return this.kmh!=null&&this.kmh<1;}
   get parked(){return this.stopped&&yes(this.packet,'truck.brake.parking');}get trailer(){return yes(this.packet,'trailer.connected');}
-  get job(){return typeof val(this.packet,'job.destination.city')==='string'||val(this.packet,'truck.navigation.distance')>0;}
+  get job(){return yes(this.packet,'job.bus.active')||typeof val(this.packet,'job.destination.city')==='string'||val(this.packet,'truck.navigation.distance')>0;}
   on(id){
     const any=(...keys)=>{const values=keys.map(k=>val(this.packet,k)).filter(v=>v!==null);return values.length?values.some(v=>v>0):null;};
     switch(id){case'lights':return this.lightState()==='UNKNOWN'?null:['LOW BEAM','HIGH BEAM','LOW + HIGH'].includes(this.lightState());case'wipers':return any('truck.wipers');

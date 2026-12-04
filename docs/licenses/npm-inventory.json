@@ -1,6 +1,14 @@
 [
   {
     "name": "@colors/colors",
+    "version": "1.6.0",
+    "license": "MIT",
+    "source": "https://registry.npmjs.org/@colors/colors/-/colors-1.6.0.tgz",
+    "scope": "runtime dependency (bundle/native)",
+    "installed": true
+  },
+  {
+    "name": "@colors/colors",
     "version": "1.6.1",
     "license": "MIT",
     "source": "https://registry.npmjs.org/@colors/colors/-/colors-1.6.1.tgz",
@@ -160,26 +168,10 @@
     "installed": true
   },
   {
-    "name": "@isaacs/cliui",
-    "version": "8.0.2",
-    "license": "ISC",
-    "source": "https://registry.npmjs.org/@isaacs/cliui/-/cliui-8.0.2.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "ansi-styles",
-    "version": "6.2.3",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/ansi-styles/-/ansi-styles-6.2.3.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "wrap-ansi",
-    "version": "8.1.0",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-8.1.0.tgz",
+    "name": "@isaacs/nonrecursive-glob-match",
+    "version": "1.1.0",
+    "license": "BlueOak-1.0.0",
+    "source": "https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.0.tgz",
     "scope": "build/test only",
     "installed": true
   },
@@ -204,7 +196,7 @@
     "version": "0.1.80",
     "license": "MIT",
     "source": "https://registry.npmjs.org/@napi-rs/canvas-android-arm64/-/canvas-android-arm64-0.1.80.tgz",
-    "scope": "optional platform dependency",
+    "scope": "runtime dependency (bundle/native)",
     "installed": false
   },
   {
@@ -212,7 +204,7 @@
     "version": "0.1.80",
     "license": "MIT",
     "source": "https://registry.npmjs.org/@napi-rs/canvas-darwin-arm64/-/canvas-darwin-arm64-0.1.80.tgz",
-    "scope": "optional platform dependency",
+    "scope": "runtime dependency (bundle/native)",
     "installed": false
   },
   {
@@ -220,7 +212,7 @@
     "version": "0.1.80",
     "license": "MIT",
     "source": "https://registry.npmjs.org/@napi-rs/canvas-darwin-x64/-/canvas-darwin-x64-0.1.80.tgz",
-    "scope": "optional platform dependency",
+    "scope": "runtime dependency (bundle/native)",
     "installed": false
   },
   {
@@ -228,7 +220,7 @@
     "version": "0.1.80",
     "license": "MIT",
     "source": "https://registry.npmjs.org/@napi-rs/canvas-linux-arm-gnueabihf/-/canvas-linux-arm-gnueabihf-0.1.80.tgz",
-    "scope": "optional platform dependency",
+    "scope": "runtime dependency (bundle/native)",
     "installed": false
   },
   {
@@ -236,7 +228,7 @@
     "version": "0.1.80",
     "license": "MIT",
     "source": "https://registry.npmjs.org/@napi-rs/canvas-linux-arm64-gnu/-/canvas-linux-arm64-gnu-0.1.80.tgz",
-    "scope": "optional platform dependency",
+    "scope": "runtime dependency (bundle/native)",
     "installed": false
   },
   {
@@ -244,7 +236,7 @@
     "version": "0.1.80",
     "license": "MIT",
     "source": "https://registry.npmjs.org/@napi-rs/canvas-linux-arm64-musl/-/canvas-linux-arm64-musl-0.1.80.tgz",
-    "scope": "optional platform dependency",
+    "scope": "runtime dependency (bundle/native)",
     "installed": false
   },
   {
@@ -252,7 +244,7 @@
     "version": "0.1.80",
     "license": "MIT",
     "source": "https://registry.npmjs.org/@napi-rs/canvas-linux-riscv64-gnu/-/canvas-linux-riscv64-gnu-0.1.80.tgz",
-    "scope": "optional platform dependency",
+    "scope": "runtime dependency (bundle/native)",
     "installed": false
   },
   {
@@ -260,7 +252,7 @@
     "version": "0.1.80",
     "license": "MIT",
     "source": "https://registry.npmjs.org/@napi-rs/canvas-linux-x64-gnu/-/canvas-linux-x64-gnu-0.1.80.tgz",
-    "scope": "optional platform dependency",
+    "scope": "runtime dependency (bundle/native)",
     "installed": false
   },
   {
@@ -268,7 +260,7 @@
     "version": "0.1.80",
     "license": "MIT",
     "source": "https://registry.npmjs.org/@napi-rs/canvas-linux-x64-musl/-/canvas-linux-x64-musl-0.1.80.tgz",
-    "scope": "optional platform dependency",
+    "scope": "runtime dependency (bundle/native)",
     "installed": false
   },
   {
@@ -276,7 +268,7 @@
     "version": "0.1.80",
     "license": "MIT",
     "source": "https://registry.npmjs.org/@napi-rs/canvas-win32-x64-msvc/-/canvas-win32-x64-msvc-0.1.80.tgz",
-    "scope": "optional platform dependency",
+    "scope": "runtime dependency (bundle/native)",
     "installed": true
   },
   {
@@ -286,14 +278,6 @@
     "source": "https://registry.npmjs.org/@napi-rs/lzma-linux-x64-gnu/-/lzma-linux-x64-gnu-1.5.1.tgz",
     "scope": "build/test only",
     "installed": false
-  },
-  {
-    "name": "@pkgjs/parseargs",
-    "version": "0.11.0",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/@pkgjs/parseargs/-/parseargs-0.11.0.tgz",
-    "scope": "build/test only",
-    "installed": true
   },
   {
     "name": "@rollup/plugin-commonjs",
@@ -577,6 +561,14 @@
   },
   {
     "name": "ansi-regex",
+    "version": "5.0.1",
+    "license": "MIT",
+    "source": "https://registry.npmjs.org/ansi-regex/-/ansi-regex-5.0.1.tgz",
+    "scope": "build/test only",
+    "installed": true
+  },
+  {
+    "name": "ansi-regex",
     "version": "6.3.0",
     "license": "MIT",
     "source": "https://registry.npmjs.org/ansi-regex/-/ansi-regex-6.3.0.tgz",
@@ -588,22 +580,6 @@
     "version": "4.3.0",
     "license": "MIT",
     "source": "https://registry.npmjs.org/ansi-styles/-/ansi-styles-4.3.0.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "color-convert",
-    "version": "2.0.1",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/color-convert/-/color-convert-2.0.1.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "color-name",
-    "version": "1.1.4",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/color-name/-/color-name-1.1.4.tgz",
     "scope": "build/test only",
     "installed": true
   },
@@ -644,6 +620,14 @@
     "version": "1.0.2",
     "license": "MIT",
     "source": "https://registry.npmjs.org/balanced-match/-/balanced-match-1.0.2.tgz",
+    "scope": "build/test only",
+    "installed": true
+  },
+  {
+    "name": "balanced-match",
+    "version": "4.0.4",
+    "license": "MIT",
+    "source": "https://registry.npmjs.org/balanced-match/-/balanced-match-4.0.4.tgz",
     "scope": "build/test only",
     "installed": true
   },
@@ -700,6 +684,14 @@
     "version": "2.1.7",
     "license": "MIT",
     "source": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-2.1.7.tgz",
+    "scope": "build/test only",
+    "installed": true
+  },
+  {
+    "name": "brace-expansion",
+    "version": "5.1.2",
+    "license": "MIT",
+    "source": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.1.2.tgz",
     "scope": "build/test only",
     "installed": true
   },
@@ -769,10 +761,26 @@
   },
   {
     "name": "color-convert",
+    "version": "2.0.1",
+    "license": "MIT",
+    "source": "https://registry.npmjs.org/color-convert/-/color-convert-2.0.1.tgz",
+    "scope": "build/test only",
+    "installed": true
+  },
+  {
+    "name": "color-convert",
     "version": "3.1.3",
     "license": "MIT",
     "source": "https://registry.npmjs.org/color-convert/-/color-convert-3.1.3.tgz",
     "scope": "runtime dependency (bundle/native)",
+    "installed": true
+  },
+  {
+    "name": "color-name",
+    "version": "1.1.4",
+    "license": "MIT",
+    "source": "https://registry.npmjs.org/color-name/-/color-name-1.1.4.tgz",
+    "scope": "build/test only",
     "installed": true
   },
   {
@@ -840,14 +848,6 @@
     "installed": true
   },
   {
-    "name": "cross-spawn",
-    "version": "7.0.6",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.0.6.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
     "name": "deepmerge",
     "version": "4.3.1",
     "license": "MIT",
@@ -856,18 +856,18 @@
     "installed": true
   },
   {
-    "name": "eastasianwidth",
-    "version": "0.2.0",
+    "name": "emoji-regex",
+    "version": "10.6.0",
     "license": "MIT",
-    "source": "https://registry.npmjs.org/eastasianwidth/-/eastasianwidth-0.2.0.tgz",
+    "source": "https://registry.npmjs.org/emoji-regex/-/emoji-regex-10.6.0.tgz",
     "scope": "build/test only",
     "installed": true
   },
   {
     "name": "emoji-regex",
-    "version": "9.2.2",
+    "version": "8.0.0",
     "license": "MIT",
-    "source": "https://registry.npmjs.org/emoji-regex/-/emoji-regex-9.2.2.tgz",
+    "source": "https://registry.npmjs.org/emoji-regex/-/emoji-regex-8.0.0.tgz",
     "scope": "build/test only",
     "installed": true
   },
@@ -937,9 +937,9 @@
   },
   {
     "name": "fast-uri",
-    "version": "3.1.8",
+    "version": "3.1.9",
     "license": "BSD-3-Clause",
-    "source": "https://registry.npmjs.org/fast-uri/-/fast-uri-3.1.8.tgz",
+    "source": "https://registry.npmjs.org/fast-uri/-/fast-uri-3.1.9.tgz",
     "scope": "build/test only",
     "installed": true
   },
@@ -976,14 +976,6 @@
     "installed": true
   },
   {
-    "name": "foreground-child",
-    "version": "3.3.1",
-    "license": "ISC",
-    "source": "https://registry.npmjs.org/foreground-child/-/foreground-child-3.3.1.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
     "name": "fsevents",
     "version": "2.3.3",
     "license": "MIT",
@@ -1009,9 +1001,9 @@
   },
   {
     "name": "glob",
-    "version": "10.5.0",
-    "license": "ISC",
-    "source": "https://registry.npmjs.org/glob/-/glob-10.5.0.tgz",
+    "version": "14.0.6",
+    "license": "BlueOak-1.0.0",
+    "source": "https://registry.npmjs.org/glob/-/glob-14.0.6.tgz",
     "scope": "build/test only",
     "installed": true
   },
@@ -1121,6 +1113,14 @@
   },
   {
     "name": "is-unicode-supported",
+    "version": "1.3.0",
+    "license": "MIT",
+    "source": "https://registry.npmjs.org/is-unicode-supported/-/is-unicode-supported-1.3.0.tgz",
+    "scope": "build/test only",
+    "installed": true
+  },
+  {
+    "name": "is-unicode-supported",
     "version": "2.1.0",
     "license": "MIT",
     "source": "https://registry.npmjs.org/is-unicode-supported/-/is-unicode-supported-2.1.0.tgz",
@@ -1132,22 +1132,6 @@
     "version": "1.0.0",
     "license": "MIT",
     "source": "https://registry.npmjs.org/isarray/-/isarray-1.0.0.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "isexe",
-    "version": "2.0.0",
-    "license": "ISC",
-    "source": "https://registry.npmjs.org/isexe/-/isexe-2.0.0.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "jackspeak",
-    "version": "3.4.3",
-    "license": "BlueOak-1.0.0",
-    "source": "https://registry.npmjs.org/jackspeak/-/jackspeak-3.4.3.tgz",
     "scope": "build/test only",
     "installed": true
   },
@@ -1176,30 +1160,6 @@
     "installed": true
   },
   {
-    "name": "readable-stream",
-    "version": "2.3.8",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/readable-stream/-/readable-stream-2.3.8.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "safe-buffer",
-    "version": "5.1.2",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/safe-buffer/-/safe-buffer-5.1.2.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "string_decoder",
-    "version": "1.1.1",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/string_decoder/-/string_decoder-1.1.1.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
     "name": "lodash",
     "version": "4.18.1",
     "license": "MIT",
@@ -1216,14 +1176,6 @@
     "installed": true
   },
   {
-    "name": "is-unicode-supported",
-    "version": "1.3.0",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/is-unicode-supported/-/is-unicode-supported-1.3.0.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
     "name": "logform",
     "version": "2.7.0",
     "license": "MIT",
@@ -1232,18 +1184,10 @@
     "installed": true
   },
   {
-    "name": "@colors/colors",
-    "version": "1.6.0",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/@colors/colors/-/colors-1.6.0.tgz",
-    "scope": "runtime dependency (bundle/native)",
-    "installed": true
-  },
-  {
     "name": "lru-cache",
-    "version": "10.4.3",
-    "license": "ISC",
-    "source": "https://registry.npmjs.org/lru-cache/-/lru-cache-10.4.3.tgz",
+    "version": "11.5.4",
+    "license": "BlueOak-1.0.0",
+    "source": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.5.4.tgz",
     "scope": "build/test only",
     "installed": true
   },
@@ -1265,9 +1209,17 @@
   },
   {
     "name": "minimatch",
-    "version": "9.0.9",
+    "version": "11.0.8",
+    "license": "BlueOak-1.0.0",
+    "source": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.8.tgz",
+    "scope": "build/test only",
+    "installed": true
+  },
+  {
+    "name": "minimatch",
+    "version": "5.1.9",
     "license": "ISC",
-    "source": "https://registry.npmjs.org/minimatch/-/minimatch-9.0.9.tgz",
+    "source": "https://registry.npmjs.org/minimatch/-/minimatch-5.1.9.tgz",
     "scope": "build/test only",
     "installed": true
   },
@@ -1360,38 +1312,6 @@
     "installed": true
   },
   {
-    "name": "emoji-regex",
-    "version": "10.6.0",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/emoji-regex/-/emoji-regex-10.6.0.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "string-width",
-    "version": "7.2.0",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/string-width/-/string-width-7.2.0.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "package-json-from-dist",
-    "version": "1.0.1",
-    "license": "BlueOak-1.0.0",
-    "source": "https://registry.npmjs.org/package-json-from-dist/-/package-json-from-dist-1.0.1.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "path-key",
-    "version": "3.1.1",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/path-key/-/path-key-3.1.1.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
     "name": "path-parse",
     "version": "1.0.7",
     "license": "MIT",
@@ -1401,9 +1321,9 @@
   },
   {
     "name": "path-scurry",
-    "version": "1.11.1",
+    "version": "3.0.3",
     "license": "BlueOak-1.0.0",
-    "source": "https://registry.npmjs.org/path-scurry/-/path-scurry-1.11.1.tgz",
+    "source": "https://registry.npmjs.org/path-scurry/-/path-scurry-3.0.3.tgz",
     "scope": "build/test only",
     "installed": true
   },
@@ -1433,6 +1353,30 @@
   },
   {
     "name": "readable-stream",
+    "version": "2.3.8",
+    "license": "MIT",
+    "source": "https://registry.npmjs.org/readable-stream/-/readable-stream-2.3.8.tgz",
+    "scope": "build/test only",
+    "installed": true
+  },
+  {
+    "name": "readable-stream",
+    "version": "3.6.2",
+    "license": "MIT",
+    "source": "https://registry.npmjs.org/readable-stream/-/readable-stream-3.6.2.tgz",
+    "scope": "runtime dependency (bundle/native)",
+    "installed": true
+  },
+  {
+    "name": "readable-stream",
+    "version": "3.6.2",
+    "license": "MIT",
+    "source": "https://registry.npmjs.org/readable-stream/-/readable-stream-3.6.2.tgz",
+    "scope": "runtime dependency (bundle/native)",
+    "installed": true
+  },
+  {
+    "name": "readable-stream",
     "version": "4.7.0",
     "license": "MIT",
     "source": "https://registry.npmjs.org/readable-stream/-/readable-stream-4.7.0.tgz",
@@ -1444,14 +1388,6 @@
     "version": "1.1.3",
     "license": "Apache-2.0",
     "source": "https://registry.npmjs.org/readdir-glob/-/readdir-glob-1.1.3.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "minimatch",
-    "version": "5.1.9",
-    "license": "ISC",
-    "source": "https://registry.npmjs.org/minimatch/-/minimatch-5.1.9.tgz",
     "scope": "build/test only",
     "installed": true
   },
@@ -1505,6 +1441,14 @@
   },
   {
     "name": "safe-buffer",
+    "version": "5.1.2",
+    "license": "MIT",
+    "source": "https://registry.npmjs.org/safe-buffer/-/safe-buffer-5.1.2.tgz",
+    "scope": "build/test only",
+    "installed": true
+  },
+  {
+    "name": "safe-buffer",
     "version": "5.2.1",
     "license": "MIT",
     "source": "https://registry.npmjs.org/safe-buffer/-/safe-buffer-5.2.1.tgz",
@@ -1524,22 +1468,6 @@
     "version": "2.1.2",
     "license": "MIT",
     "source": "https://registry.npmjs.org/safer-buffer/-/safer-buffer-2.1.2.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "shebang-command",
-    "version": "2.0.0",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/shebang-command/-/shebang-command-2.0.0.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "shebang-regex",
-    "version": "3.0.0",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/shebang-regex/-/shebang-regex-3.0.0.tgz",
     "scope": "build/test only",
     "installed": true
   },
@@ -1585,18 +1513,18 @@
   },
   {
     "name": "string_decoder",
+    "version": "1.1.1",
+    "license": "MIT",
+    "source": "https://registry.npmjs.org/string_decoder/-/string_decoder-1.1.1.tgz",
+    "scope": "build/test only",
+    "installed": true
+  },
+  {
+    "name": "string_decoder",
     "version": "1.3.0",
     "license": "MIT",
     "source": "https://registry.npmjs.org/string_decoder/-/string_decoder-1.3.0.tgz",
     "scope": "runtime dependency (bundle/native)",
-    "installed": true
-  },
-  {
-    "name": "string-width",
-    "version": "5.1.2",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/string-width/-/string-width-5.1.2.tgz",
-    "scope": "build/test only",
     "installed": true
   },
   {
@@ -1608,18 +1536,10 @@
     "installed": true
   },
   {
-    "name": "ansi-regex",
-    "version": "5.0.1",
+    "name": "string-width",
+    "version": "7.2.0",
     "license": "MIT",
-    "source": "https://registry.npmjs.org/ansi-regex/-/ansi-regex-5.0.1.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "emoji-regex",
-    "version": "8.0.0",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/emoji-regex/-/emoji-regex-8.0.0.tgz",
+    "source": "https://registry.npmjs.org/string-width/-/string-width-7.2.0.tgz",
     "scope": "build/test only",
     "installed": true
   },
@@ -1636,22 +1556,6 @@
     "version": "7.2.0",
     "license": "MIT",
     "source": "https://registry.npmjs.org/strip-ansi/-/strip-ansi-7.2.0.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "strip-ansi",
-    "version": "6.0.1",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/strip-ansi/-/strip-ansi-6.0.1.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "ansi-regex",
-    "version": "5.0.1",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/ansi-regex/-/ansi-regex-5.0.1.tgz",
     "scope": "build/test only",
     "installed": true
   },
@@ -1736,14 +1640,6 @@
     "installed": true
   },
   {
-    "name": "which",
-    "version": "2.0.2",
-    "license": "ISC",
-    "source": "https://registry.npmjs.org/which/-/which-2.0.2.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
     "name": "winston",
     "version": "3.19.0",
     "license": "MIT",
@@ -1768,22 +1664,6 @@
     "installed": true
   },
   {
-    "name": "readable-stream",
-    "version": "3.6.2",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/readable-stream/-/readable-stream-3.6.2.tgz",
-    "scope": "runtime dependency (bundle/native)",
-    "installed": true
-  },
-  {
-    "name": "readable-stream",
-    "version": "3.6.2",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/readable-stream/-/readable-stream-3.6.2.tgz",
-    "scope": "runtime dependency (bundle/native)",
-    "installed": true
-  },
-  {
     "name": "wordwrap",
     "version": "1.0.0",
     "license": "MIT",
@@ -1800,82 +1680,10 @@
     "installed": true
   },
   {
-    "name": "wrap-ansi",
-    "version": "7.0.0",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-7.0.0.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "ansi-regex",
-    "version": "5.0.1",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/ansi-regex/-/ansi-regex-5.0.1.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "emoji-regex",
-    "version": "8.0.0",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/emoji-regex/-/emoji-regex-8.0.0.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "string-width",
-    "version": "4.2.3",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/string-width/-/string-width-4.2.3.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "strip-ansi",
-    "version": "6.0.1",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/strip-ansi/-/strip-ansi-6.0.1.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "ansi-regex",
-    "version": "5.0.1",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/ansi-regex/-/ansi-regex-5.0.1.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "emoji-regex",
-    "version": "8.0.0",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/emoji-regex/-/emoji-regex-8.0.0.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "string-width",
-    "version": "4.2.3",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/string-width/-/string-width-4.2.3.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
-    "name": "strip-ansi",
-    "version": "6.0.1",
-    "license": "MIT",
-    "source": "https://registry.npmjs.org/strip-ansi/-/strip-ansi-6.0.1.tgz",
-    "scope": "build/test only",
-    "installed": true
-  },
-  {
     "name": "ws",
-    "version": "8.21.3",
+    "version": "8.23.1",
     "license": "MIT",
-    "source": "https://registry.npmjs.org/ws/-/ws-8.21.3.tgz",
+    "source": "https://registry.npmjs.org/ws/-/ws-8.23.1.tgz",
     "scope": "runtime dependency (bundle/native)",
     "installed": true
   },

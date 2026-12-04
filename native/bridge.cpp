@@ -172,7 +172,122 @@ double numeric(const scs_value_t &v) {
       default: return NAN;
     }
 }
+// Bus configuration names/types are from official SCS SDK 1.17:
+// include/common/scssdk_telemetry_common_configs.h. The configuration ABI
+// and scs_named_value_t.index are already present in our SDK 1.14 headers.
+// Official SCS SDK 1.17, common/scssdk_telemetry_job_common_channels.h:
+// float current average satisfaction, unavailable outside a bus job. Keep the
+// raw SDK value here; presentation and trend detection belong to the dashboard.
+constexpr const char *busSatisfactionChannel = "bus_job.average_satisfaction";
+void clearBusJob(bool preserveSatisfaction = false) {
+    if (!preserveSatisfaction) staging.erase(busSatisfactionChannel);
+    staging["job.bus.active"] = 0;
+    staging["job.bus.stops.complete"] = 0;
+    staging.erase("job.bus.planned.distance.km");
+    staging.erase("job.bus.stage.count"); staging.erase("job.bus.stage.current");
+    textStaging.erase("job.bus.source.stop"); textStaging.erase("job.bus.destination.stop");
+    for (auto it = textStaging.begin(); it != textStaging.end();) {
+        if (it->first.rfind("job.bus.stop.", 0) == 0) it = textStaging.erase(it); else ++it;
+    }
+}
+bool validStopName(const char *name) {
+    if (!name) return false;
+    size_t length = 0;
+    while (length <= 256 && name[length]) ++length;
+    if (!length || length > 256) return false; // Never truncate into a different station name.
+    return MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name,
+                              static_cast<int>(length), nullptr, 0) > 0;
+}
+void configureBusJob(const scs_named_value_t *attributes) {
+    const bool active = attributes && attributes->name;
+    const auto previous = staging.find("job.bus.active");
+    // Stage/configuration refreshes are not loss of a dynamic reading. An
+    // empty configuration, job end or load restart still clears it immediately.
+    clearBusJob(active && previous != staging.end() && previous->second == 1);
+    if (!active) return;
+    staging["job.bus.active"] = 1; // Unknown current stage must not fall back to an old freight job.
+    constexpr size_t maxAttributes = 4096;
+    constexpr scs_u32_t maxStages = 256;
+    size_t size = 0;
+    while (size < maxAttributes && attributes[size].name) ++size;
+    if (size == maxAttributes) return;
+    scs_u32_t count = 0, current = SCS_U32_NIL, plannedDistance = 0;
+    bool seenCount = false, seenCurrent = false, validCount = false, validCurrent = false;
+    bool seenDistance = false, validDistance = false;
+    for (size_t i = 0; i < size; ++i) {
+        const auto &a = attributes[i];
+        if (!strcmp(a.name, "bus.stages.count")) {
+            validCount = !seenCount && a.index == SCS_U32_NIL && a.value.type == SCS_VALUE_TYPE_u32;
+            seenCount = true;
+            if (validCount) count = a.value.value_u32.value;
+        } else if (!strcmp(a.name, "bus.stages.current")) {
+            validCurrent = !seenCurrent && a.index == SCS_U32_NIL && a.value.type == SCS_VALUE_TYPE_u32;
+            seenCurrent = true;
+            if (validCurrent) current = a.value.value_u32.value;
+        } else if (!strcmp(a.name, "planned_distance.km")) {
+            validDistance = !seenDistance && a.index == SCS_U32_NIL && a.value.type == SCS_VALUE_TYPE_u32;
+            seenDistance = true;
+            if (validDistance) plannedDistance = a.value.value_u32.value;
+        }
+    }
+    if (validDistance) staging["job.bus.planned.distance.km"] = plannedDistance;
+    if (!validCount || !count || count > maxStages) return;
+    staging["job.bus.stage.count"] = count;
+    // A list is all-or-nothing. These limits apply only to the optional full
+    // route list; they must never hide the separately resolved current stop.
+    constexpr scs_u32_t maxListedStages = 64;
+    constexpr size_t maxListJsonBytes = 4096;
+    if (count <= maxListedStages) {
+        const char *names[maxListedStages]{};
+        bool complete = true;
+        for (size_t i = 0; i < size; ++i) {
+            const auto &a = attributes[i];
+            if (strcmp(a.name, "destination_stop.name")) continue;
+            if (a.index >= count || a.value.type != SCS_VALUE_TYPE_string) { complete = false; continue; }
+            const char *name = a.value.value_string.value;
+            if (names[a.index] || !validStopName(name)) { complete = false; continue; }
+            names[a.index] = name;
+        }
+        size_t bytes = std::string("\"job.bus.stops.complete\":1,").size();
+        std::map<std::string, std::string> list;
+        for (scs_u32_t index = 0; index < count; ++index) {
+            if (!names[index]) { complete = false; continue; }
+            const auto key = "job.bus.stop." + std::to_string(index);
+            // Include actual JSON escaping, field name, colon and comma.
+            bytes += jsonString(key).size() + jsonString(names[index]).size() + 2;
+            list.emplace(key, names[index]);
+        }
+        if (complete && bytes <= maxListJsonBytes) {
+            textStaging.insert(list.begin(), list.end());
+            staging["job.bus.stops.complete"] = 1;
+        }
+    }
+    if (!validCurrent || current >= count) return;
+    staging["job.bus.stage.current"] = current;
+    const char *source = nullptr, *destination = nullptr;
+    bool seenSource = false, seenDestination = false;
+    for (size_t i = 0; i < size; ++i) {
+        const auto &a = attributes[i];
+        if (a.index != current) continue;
+        if (!strcmp(a.name, "source_stop.name")) {
+            source = !seenSource && a.value.type == SCS_VALUE_TYPE_string ? a.value.value_string.value : nullptr;
+            seenSource = true;
+        } else if (!strcmp(a.name, "destination_stop.name")) {
+            destination = !seenDestination && a.value.type == SCS_VALUE_TYPE_string ? a.value.value_string.value : nullptr;
+            seenDestination = true;
+        }
+    }
+    if (validStopName(source)) textStaging["job.bus.source.stop"] = source;
+    if (validStopName(destination)) textStaging["job.bus.destination.stop"] = destination;
+}
 SCSAPI_VOID channel(const scs_string_t name, const scs_u32_t, const scs_value_t *v, const scs_context_t) {
+    if (!strcmp(name, busSatisfactionChannel)) {
+        const auto active = staging.find("job.bus.active");
+        if (active != staging.end() && active->second == 1 && v && v->type == SCS_VALUE_TYPE_float &&
+            std::isfinite(v->value_float.value)) staging[name] = v->value_float.value;
+        else staging.erase(name);
+        return;
+    }
     const std::string prefix=std::string(name)+".";
     if(!v){for(auto it=staging.begin();it!=staging.end();)if(it->first.rfind(prefix,0)==0)it=staging.erase(it);else ++it;}
     if(v&&v->type==SCS_VALUE_TYPE_dplacement){const auto &o=v->value_dplacement.orientation;
@@ -186,14 +301,20 @@ SCSAPI_VOID channel(const scs_string_t name, const scs_u32_t, const scs_value_t 
 SCSAPI_VOID event(const scs_event_t e, const void *info, const scs_context_t) {
     if (e == SCS_TELEMETRY_EVENT_configuration) {
         const auto *c = static_cast<const scs_telemetry_configuration_t*>(info);
-        if (!c) return;
+        if (!c || !c->id) return;
         if (!strcmp(c->id, SCS_TELEMETRY_CONFIG_truck)) {
             staging.erase("fuel.capacity"); staging.erase("adblue.capacity"); staging.erase("rpm.limit");
             if (c->attributes) for (auto *a = c->attributes; a->name; ++a) {
                 if ((!strcmp(a->name, "fuel.capacity") || !strcmp(a->name, "adblue.capacity") || !strcmp(a->name, "rpm.limit")) &&
                     std::isfinite(numeric(a->value))) staging[a->name] = numeric(a->value);
             }
+        } else if (!strcmp(c->id, "bus_job")) {
+            configureBusJob(c->attributes);
         } else if (!strcmp(c->id, SCS_TELEMETRY_CONFIG_job)) {
+            // A populated freight job replaces the passenger task. An empty
+            // freight configuration also occurs during valid bus jobs, so it
+            // must not disable their carousel or satisfaction reading.
+            if (c->attributes && c->attributes->name) clearBusJob();
             for (const auto *key : {"job.cargo","job.source.city","job.destination.city","job.source.company","job.destination.company"}) textStaging.erase(key);
             for (const auto *key : {"job.cargo.mass","job.income","job.delivery.time","job.planned.distance.km"}) staging.erase(key);
             if (c->attributes) for (auto *a = c->attributes; a->name; ++a) {
@@ -212,6 +333,7 @@ SCSAPI_VOID event(const scs_event_t e, const void *info, const scs_context_t) {
         }
     } else if (e == SCS_TELEMETRY_EVENT_gameplay) {
         const auto *g=static_cast<const scs_telemetry_gameplay_event_t*>(info);
+        if (g && g->id && (!strcmp(g->id, "bus_job.completed") || !strcmp(g->id, "bus_job.cancelled"))) clearBusJob();
         struct ExpenseSpec { const char *event; const char *attribute; const char *type; };
         const ExpenseSpec specs[]={
           {SCS_TELEMETRY_GAMEPLAY_EVENT_player_tollgate_paid,SCS_TELEMETRY_GAMEPLAY_EVENT_ATTRIBUTE_pay_amount,"toll"},
@@ -229,6 +351,7 @@ SCSAPI_VOID event(const scs_event_t e, const void *info, const scs_context_t) {
     } else if (e == SCS_TELEMETRY_EVENT_frame_start) {
         const auto *f = static_cast<const scs_telemetry_frame_start_t*>(info);
         if (f && (f->flags & SCS_TELEMETRY_FRAME_START_FLAG_timer_restart)) {
+            staging.erase(busSatisfactionChannel);
             // A load may replace the truck. Clear dynamic readings until re-reported.
             for (auto it = staging.begin(); it != staging.end();) {
                 if (it->first.rfind("truck.", 0) == 0) it = staging.erase(it); else ++it;
@@ -261,7 +384,7 @@ SCSAPI_RESULT scs_telemetry_init(scs_u32_t version, const scs_telemetry_init_par
     if (!p || !p->common.game_id || strcmp(p->common.game_id, SCS_GAME_ID_EUT2)) return SCS_RESULT_unsupported;
     logGame = p->common.log;
     if (!acquireTransport()) { logGame(SCS_LOG_TYPE_error, "[Flexbar] Cannot bind 127.0.0.1:29763"); return SCS_RESULT_generic_error; }
-    staging.clear(); textStaging.clear();
+    staging.clear(); textStaging.clear(); clearBusJob();
     for (auto e : {SCS_TELEMETRY_EVENT_frame_start, SCS_TELEMETRY_EVENT_frame_end,
                    SCS_TELEMETRY_EVENT_paused, SCS_TELEMETRY_EVENT_started, SCS_TELEMETRY_EVENT_configuration,SCS_TELEMETRY_EVENT_gameplay}) {
         if (p->register_for_event(e, event, nullptr) != SCS_RESULT_ok) { releaseTransport(); return SCS_RESULT_generic_error; }
@@ -287,6 +410,7 @@ SCSAPI_RESULT scs_telemetry_init(scs_u32_t version, const scs_telemetry_init_par
       {SCS_TELEMETRY_TRAILER_CHANNEL_cargo_damage,SCS_VALUE_TYPE_float},
       {SCS_TELEMETRY_TRAILER_CHANNEL_wear_body,SCS_VALUE_TYPE_float},{SCS_TELEMETRY_TRAILER_CHANNEL_wear_chassis,SCS_VALUE_TYPE_float},{SCS_TELEMETRY_TRAILER_CHANNEL_wear_wheels,SCS_VALUE_TYPE_float},
       {SCS_TELEMETRY_JOB_CHANNEL_cargo_damage,SCS_VALUE_TYPE_float},
+      {busSatisfactionChannel,SCS_VALUE_TYPE_float},
       {SCS_TELEMETRY_TRUCK_CHANNEL_retarder_level, SCS_VALUE_TYPE_u32}
 #undef F
 #undef B
@@ -304,6 +428,7 @@ SCSAPI_RESULT scs_telemetry_init(scs_u32_t version, const scs_telemetry_init_par
     return SCS_RESULT_ok;
 }
 SCSAPI_VOID scs_telemetry_shutdown() {
+    clearBusJob();
     { std::lock_guard<std::mutex> lock(guard); telemetryLive = false; paused = true; published.clear(); textPublished.clear(); buttonMask = 0;tollUntil=0; }
     releaseTransport();
 }

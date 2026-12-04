@@ -20,9 +20,9 @@ class Touch {
     }
     if (e.state !== 'up' && e.state !== 'end') return null;
     const d = this.down; this.down = null;
-    // ACK confirms the warning captured on down. Keep its original rectangle
-    // through context relayout; vehicle actions still require the live target.
-    const releaseControls=d?.button?.id==='ack'?[d.button]:controls;
+    // ACK 和客运信息切换是按下时捕获的本地动作；换页不能把松手传给车辆按钮。
+    // 车辆控制仍必须命中当前有效的同一目标。
+    const releaseControls=['ack','passenger_controls'].includes(d?.button?.id)?[d.button]:controls;
     if (!d?.button || hit(e.x,e.y,releaseControls)?.id !== d.button.id || now-d.time>3000 || now-this.last<200) return null;
     if(d.button.holdMs&&now-d.time<d.button.holdMs)return {cancelled:true};
     this.last = now; return {...d.button, long:now-d.time>=900};

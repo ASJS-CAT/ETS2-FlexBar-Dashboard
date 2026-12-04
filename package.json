@@ -1,8 +1,8 @@
 {
   "name": "ets2-flexbar-rally",
-  "version": "1.1.3",
+  "version": "1.2.0",
   "private": true,
-  "description": "DirectDraw dashboard for Euro Truck Simulator 2 on FlexBar, with SCS Telemetry and generic Input SDK controls",
+  "description": "Euro Truck Simulator 2 dashboard for FlexBar: driving instruments, freight and passenger routes, satisfaction and touch controls",
   "scripts": {
     "build": "node scripts/build.cjs",
     "test": "node --test --test-concurrency=1 test/*.test.cjs",
@@ -11,7 +11,7 @@
     "plugin:pack": "node scripts/audit-release.cjs && node scripts/flexcli.cjs plugin pack --path com.local.ets2rally.plugin",
     "plugin:install": "node scripts/flexcli.cjs plugin install --path com.local.ets2rally.flexplugin",
     "plugin:link": "node scripts/flexcli.cjs plugin link --path com.local.ets2rally.plugin --uuid com.local.ets2rally",
-    "docs": "node scripts/docs-assets.cjs",
+    "docs": "node scripts/docs-assets.cjs && node scripts/passenger-preview.cjs",
     "native:build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1",
     "native:test": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1 -Test",
     "audit:release": "node scripts/audit-release.cjs",
@@ -30,6 +30,16 @@
     "@rollup/plugin-json": "^6.1.0",
     "@rollup/plugin-node-resolve": "^16.0.1",
     "rollup": "^4.52.4"
+  },
+  "overrides": {
+    "fast-uri": "3.1.9",
+    "ws": "8.23.1",
+    "archiver-utils": {
+      "glob": {
+        ".": "14.0.6",
+        "minimatch": "11.0.8"
+      }
+    }
   },
   "license": "PolyForm-Noncommercial-1.0.0",
   "author": "ASJS-CAT",

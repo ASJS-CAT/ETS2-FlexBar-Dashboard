@@ -19,13 +19,16 @@ function pedalState(p){
 // gravity subtraction, smooth away peaks, or infer braking force from it.
 class GForce {
   constructor(){this.reset();}
-  reset(){this.current=null;this.peak=null;}
+  reset(){this.current=null;this.peak=null;this.longitudinal=null;this.lateral=null;}
   update(p){
-    if(p?.paused)return {current:this.current,peak:this.peak};
+    if(p?.paused)return {current:this.current,peak:this.peak,longitudinal:this.longitudinal,lateral:this.lateral};
     const axes=['x','y','z'].map(a=>read(p,'truck.local.acceleration.linear.'+a));
+    // SDK 本车坐标 +X 向右、+Z 向后；显示以向前/向右为正，按各轴独立判断缺失。
+    this.longitudinal=axes[2]===null?null:0-axes[2]/9.80665;
+    this.lateral=axes[0]===null?null:axes[0]/9.80665;
     this.current=axes.every(n=>n!==null)?Math.hypot(...axes)/9.80665:null;
     if(this.current!==null)this.peak=Math.max(this.peak??0,this.current);
-    return {current:this.current,peak:this.peak};
+    return {current:this.current,peak:this.peak,longitudinal:this.longitudinal,lateral:this.lateral};
   }
 }
 module.exports={pedalState,decelerationG,GForce};

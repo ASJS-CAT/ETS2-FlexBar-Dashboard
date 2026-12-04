@@ -4,8 +4,9 @@ const {LAYOUT,SPEED,RECTS,rpmScale}=require('./layout.cjs');
 const {drawCenteredInk}=require('./typography.cjs');
 const {FONT_FAMILY}=require('./fonts.cjs');
 const {WIDTH,HEIGHT,CONTROLS}=require('./interaction.cjs');
-const {value,yes}=require('./model.cjs');
+const {value,yes,busStops}=require('./model.cjs');
 const {pedalState}=require('./driving-metrics.cjs');
+const {passengerInfoAvailable}=require('./passenger-controls.cjs');
 const {themePageLabel,PALETTES,rpmColor,sevenSegment,sevenSegmentWidth,sevenSegmentInkBounds}=require('./themes.cjs');
 
 const {displayTranslator,dashboardLanguage}=require('./i18n.cjs');
@@ -35,29 +36,30 @@ function render(v,cfg,now=v.now||0){
   const locationElapsed=new Map(),scrollTime=s=>scrollMode==='loop_left'?Math.max(0,now):Math.min(v.panelElapsedMs||0,locationElapsed.get(String(s))??Infinity);
   const canvas=createCanvas(WIDTH,HEIGHT),c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
   const box=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));};
-  const text=(s,x,y,size=16,color=C.white,weight='normal',max=Infinity,raw=false,scroll=false,minCells=0,ledPitch=0,align='left',colorSpans=[],ledTop=null)=>{
+  const text=(s,x,y,size=16,color=C.white,weight='normal',max=Infinity,raw=false,scroll=false,minCells=0,ledPitch=0,align='left',colorSpans=[],ledTop=null,stationScroll=null)=>{
     if(!raw)s=translate(s);
+    const textScrollMode=stationScroll?.mode==='loop_left'?'loop_left':scrollMode;
     // Tiny captions, Chinese/non-Latin strings, pictograms and safety banners retain the current font.
     const ledField=airportText&&size>=14&&x>=RECTS.data.left&&(x<LAYOUT.controlsStart||v.page==='motion');
     if(ledField){
       const bound=Math.min(max,(v.page==='motion'?WIDTH:LAYOUT.controlsStart)-x-6);
-      const preferred=ledPitch||Math.max(2,Math.floor((size>=21?24:size)/textRows)),elapsedMs=scrollTime(s);
+      const preferred=ledPitch||Math.max(2,Math.floor((size>=21?24:size)/textRows)),elapsedMs=stationScroll?.elapsedMs??scrollTime(s);
       for(let pitch=preferred;pitch>=2;pitch--){
         // Keep the same pitch across short/long states of a reserved readout.
         // At minimum pitch the original field remains the hard width limit.
         if(pitch>2&&minCells>0&&(minCells*6-1)*pitch>bound)continue;
         if(airportLed.draw(c,s,{...ledOptions,x,y:ledTop??y-textRows*pitch,pitch,matrix:textMatrix,shape:'square',maxWidth:bound,minCells,align,
-          scroll:scroll===true||scroll==='fit'&&pitch===2,scrollMode,scrollSpeed:cfg.ledScrollSpeed,elapsedMs,truncate:raw&&!scroll,color:ledColor(color),
+          scroll:scroll===true||scroll==='fit'&&pitch===2,scrollMode:textScrollMode,scrollSpeed:cfg.ledScrollSpeed,elapsedMs,truncate:raw&&!scroll,color:ledColor(color),
           colorSpans:colorSpans.map(span=>({...span,color:ledColor(span.color)}))}))return;
       }
     }
     c.font=`${weight} ${size}px ${FONT_FAMILY}`;c.fillStyle=color;c.textBaseline='alphabetic';
     // Unsupported city alphabets keep their font, but still scroll inside the same viewport.
-    const overflow=ledField&&scroll&&Number.isFinite(max)?Math.ceil(c.measureText(String(s)).width-max):0;
+    const overflow=(ledField||stationScroll)&&scroll&&Number.isFinite(max)?Math.ceil(c.measureText(String(s)).width-max):0;
     if(overflow>0){
-      const elapsedMs=scrollTime(s);
+      const elapsedMs=stationScroll?.elapsedMs??scrollTime(s);
       c.save();c.beginPath();c.rect(x,y-size-2,max,size+5);c.clip();
-      if(scrollMode==='loop_left'){
+      if(textScrollMode==='loop_left'){
         const period=Math.ceil(c.measureText(String(s)).width)+32,offset=Math.floor(elapsedMs/airportLed.scrollStepMs(45,cfg.ledScrollSpeed))%period;
         for(const dx of [-offset,period-offset])c.fillText(String(s),Math.round(x)+dx,Math.round(y));
       }else c.fillText(String(s),Math.round(x)-airportLed.scrollOffset(elapsedMs,overflow,45,cfg.ledScrollSpeed),Math.round(y));
@@ -141,6 +143,12 @@ function render(v,cfg,now=v.now||0){
   text(v.acknowledgedWarnings?.length?'ACK / ACTIVE':v.mode||'AUTO',7,41,10,v.acknowledgedWarnings?.length?C.amber:C.muted);text((v.connectionState&&v.connectionState!=='CONNECTED'?v.connectionState:v.foreground===false?'BACKGROUND':v.page||'offline').toUpperCase(),10,55,9,C.muted);
 
   const location=k=>{
+    // 客运按游戏当前行程段显示对应站名；缺失时不能回退到旧货运城市。
+    if(yes(v.p,'job.bus.active')&&(k==='job.source.city'||k==='job.destination.city')){
+      const stop=value(v.p,k==='job.source.city'?'job.bus.source.stop':'job.bus.destination.stop');
+      const name=typeof stop==='string'&&stop.trim()?stop:'N/A';
+      locationElapsed.set(name,Infinity);return name;
+    }
     const names=[value(v.p,k),value(v.p,k+'.alternate')].filter(n=>typeof n==='string'&&n),period=cfg.locationRotationSeconds*1000;
     const name=names.length?names[Math.floor(now/period)%names.length]:'N/A';
     locationElapsed.set(name,names.length>1?Math.max(0,now)%period:Infinity);return name;
@@ -236,6 +244,17 @@ function render(v,cfg,now=v.now||0){
       metric('DISTANCE',distance==null?'N/A':`${fmt(distance/1000,1)} KM`,1045,145,C.cyan,false,true);
       metric('DRIVE TIME',eta==null?'N/A':duration(eta/60),1190,135);
       metric('ARRIVAL ETA',eta==null||game==null?'N/A':clockTime(game+eta/60),1325,125,C.cyan,false,true);
+    }else if(v.panel==='bus_stops'){
+      const stops=busStops(p),names=stops.complete?stops.names:[stops.current||'N/A'];
+      const stopWidth=262,route=names.join('/');
+      // 全部站名同栏串联；仅站点栏强制向左连续循环，沿用跨轮询进度和已有速度设置。
+      const elapsed=Math.max(0,v.busStopsElapsedMs||0);
+      const label=stops.complete?`${translate('ALL STOPS')} ${names.length}`:translate('CURRENT STOP');
+      text(label,884,17,10,C.muted,'normal',stopWidth,true);
+      text(route,884,45,21,C.amber,'bold',stopWidth,route!=='N/A',true,0,3,'left',[],airportText?24:null,{elapsedMs:elapsed,mode:'loop_left'});
+      const remaining=value(p,'truck.navigation.distance');
+      metric('REMAINING',Number.isFinite(remaining)&&remaining>=0?`${fmt(remaining/1000,1)} KM`:'N/A',1155,145,C.cyan);
+      metric('ROUTE TOTAL',stops.plannedKm==null?'N/A':`${fmt(stops.plannedKm)} KM`,1300,150,C.white,false,true);
     }else if(v.panel==='job_overview'){
       metric('CARGO',value(p,'job.cargo')||'N/A',875,170,C.amber,true,true);metric('FROM',location('job.source.city')||'N/A',1045,135,C.white,true,true);
       metric('TO',location('job.destination.city')||'N/A',1180,135,C.cyan,true,true);const income=value(p,'job.income');metric('REWARD',income==null?'N/A':`€ ${fmt(income)}`,1315,135,C.green);
@@ -339,7 +358,46 @@ function render(v,cfg,now=v.now||0){
       if(b.id==='lights'&&yes(p,'truck.light.beam.high')){box(b.x+7,9,8,3,C.cyan);box(b.x+7,14,8,3,C.cyan);}
       if(v.hold?.id===b.id)box(b.x+2,55,(b.w-4)*v.hold.value,2,v.hold.value>=1?C.green:C.amber);
     }c.restore();};
-  const q=v.quick,transition=q?.transition??1,showControls=v.page!=='motion'&&v.page!=='offline';
+  const passengerInfo=v.passengerInfoVisible===true&&passengerInfoAvailable(v,cfg);
+  if(passengerInfo){
+    // 此视图只占用快捷按钮区；按钮恢复及空闲计时由会话层控制，不改变中央轮询。
+    box(1452,5,716,46,C.panel);
+    for(const x of [1630,1810,1990])box(x,10,1,38,C.line);
+    const readout=(label,s,x,valid)=>{
+      text(label,x,16,10,C.muted,'normal',152);
+      if(valid&&airportText&&airportLed.draw(c,s,{...ledOptions,x,y:23,pitch:3,matrix:textMatrix,
+        shape:'square',maxWidth:152,color:C.white}))return;
+      text(s,x,43,24,C.white,'bold',152);
+    };
+    const score=v.passengerSatisfaction?.value,validScore=Number.isFinite(score)&&score>=0&&score<=1;
+    // 0 为有效读数；缺失值显示“暂无”，不伪装成 0%。
+    readout('SATISFACTION',validScore?`${fmt(score*100,1)}%`:'N/A',1464,validScore);
+    text('TREND',1644,16,10,C.muted,'normal',152);
+    const trend=validScore?v.passengerSatisfaction?.trend:'UNKNOWN';
+    if(trend==='UP'||trend==='DOWN'){
+      // 三个无杆箭头每 300ms 依次点亮；上升从下到上，下降从上到下。
+      // 只用现有绘制时钟，不新增计时器，也不改变满意度趋势判定。
+      const down=trend==='DOWN',flip=down?-1:1,litCount=1+Math.floor(Math.max(0,Number.isFinite(now)?now:0)/300)%3;
+      c.save();
+      for(const [index,cy] of [25,34,43].entries()){
+        const lit=(down?index:2-index)<litCount;
+        c.globalAlpha=lit?1:.28;c.fillStyle=lit?(down?PALETTES.rally.red:PALETTES.rally.green):C.muted;c.beginPath();
+        for(const [i,[dx,dy]] of [[-10,2],[0,-3],[10,2],[8,5],[0,1],[-8,5]].entries()){
+          if(i===0)c.moveTo(1673+dx,cy+dy*flip);else c.lineTo(1673+dx,cy+dy*flip);
+        }
+        c.closePath();c.fill();
+      }
+      c.restore();
+    }else if(trend==='STEADY')box(1660,33,26,3,C.muted);
+    else text('N/A',1644,43,24,C.white,'bold',152);
+    // 车身坐标的有符号 G：正值为前/右，负值为后/左；不是原生圆盘的阈值百分比。
+    for(const [key,label,x] of [['longitudinal','LONGITUDINAL G',1824],['lateral','LATERAL G',2004]]){
+      const g=v.gForce?.[key],validG=Number.isFinite(g),rounded=validG?Number(g.toFixed(2)):null;
+      readout(label,validG?`${rounded>0?'+':''}${fmt(rounded,2)} G`:'N/A',x,validG);
+    }
+    text('TAP FOR CONTROLS / G: +FORWARD/RIGHT, -REAR/LEFT',1464,58,9,C.muted,'normal',690);
+  }
+  const q=v.quick,transition=q?.transition??1,showControls=v.page!=='motion'&&v.page!=='offline'&&!passengerInfo;
   if(showControls&&q?.previous?.length&&transition<1)drawControls(q.previous,1-transition);
   if(showControls)drawControls(q?q.controls:fallback,transition);
 

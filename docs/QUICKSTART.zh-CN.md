@@ -1,77 +1,67 @@
 简体中文 | [English](QUICKSTART.md)
 
-# 从零开始
+# 安装与首次设置
 
-![Quick Start](assets/quickstart-zh-cn.png)
+本指南依次安装 FlexDesigner 插件、ETS2 游戏桥接，并完成按键绑定。开始前请连接 FlexBar，推荐使用 FlexDesigner 2.2.5；客运功能需要 ETS2 1.62 的客运遥测数据。
 
-## 1. 准备 FlexDesigner
+## 1. 下载两个文件
 
-从设备厂商渠道安装/更新 FlexDesigner 并连接 FlexBar；manifest 最低版本为 2.0.6。
+打开[最新 Release](https://github.com/ASJS-CAT/ETS2-FlexBar-Dashboard/releases/latest)，下载：
 
-**预期结果：** FlexDesigner 能识别 FlexBar。
+- `com.local.ets2rally.flexplugin`：FlexBar 仪表盘插件。
+- `ets2-flexbar.dll`：向仪表提供数据、接收按钮操作的游戏桥接。
 
-## 2. 安装 RC 插件
+两个文件应来自同一个版本。**升级到客运版时，这两个文件都要替换。** 旧版桥接无法发送新增客运字段，已有插件设置和游戏内按键绑定可以保留。
 
-取得同一已批准 RC 的 .flexplugin 与 ets2-flexbar.dll，用 PowerShell 的 Get-FileHash -Algorithm SHA256 <文件> 对照 SHA256SUMS.txt。通过 FlexDesigner 的插件安装/导入入口选择 .flexplugin。
+## 2. 在 FlexDesigner 中安装仪表盘
 
-**预期结果：** 插件库出现 ETS2 Rally Dashboard。
+通过 FlexDesigner 的插件安装入口导入 `.flexplugin`。在插件库找到 **ETS2 FlexBar Dashboard**，将其中的 Dashboard 项拖到页面上，设为整条宽度，再将页面应用到 FlexBar。
 
-## 3. 添加入口
+此时 Bar 上会出现 ETS2 入口，完成设置后轻点它即可进入仪表盘。
 
-将 Dashboard 项拖到 FlexBar 页面，设为整条宽度，用 FlexDesigner 应用/上传页面。
+## 3. 安装游戏桥接
 
-**预期结果：** FlexBar 出现 ETS2 FLEXBAR / 点击进入仪表盘或英文入口。
+完全退出 ETS2。在 Steam 中右键游戏，选择**管理 → 浏览本地文件**。在打开的游戏目录下创建 `bin/win_x64/plugins`（如不存在），将 `ets2-flexbar.dll` 放进去。升级时先备份，再替换同名文件。
 
-## 4. 启动游戏前安装桥接 DLL
+最终路径应为：
 
-关闭 ETS2。在 Steam 中打开 ETS2 → 管理 → 浏览本地文件。在实际游戏根目录下创建 bin/win_x64/plugins（如不存在）。备份已有 ets2-flexbar.dll，再复制 RC 的 DLL。不要放到 Documents/mod 或 FlexDesigner 插件目录，用户不需要安装 SDK 头文件。
+```text
+<ETS2 安装目录>/bin/win_x64/plugins/ets2-flexbar.dll
+```
 
-**预期结果：** 相对路径准确为 bin/win_x64/plugins/ets2-flexbar.dll。
+DLL 放在游戏安装目录中，不是“文档”里的 mod 文件夹，也不是 FlexDesigner 插件目录。
 
-## 5. 启动 ETS2 并确认 SDK
+启动 ETS2，出现 SDK 插件提示时允许加载。进入驾驶存档后，轻点 FlexBar 上的 ETS2 入口；游戏连接后，等待画面会变为实时仪表。
 
-启动 Windows x64 游戏。若弹出 SDK/插件确认，允许加载已安装桥接。不能加载时检查游戏的 game.log.txt。
+## 4. 选择显示风格
 
-**预期结果：** 日志出现 [Flexbar] Telemetry ready，Input SDK 设备可用。
+在 FlexDesigner 中打开插件设置，选择界面语言、仪表盘语言，以及 RALLY、MINT 或 AMBER 主题，然后保存。
 
-## 6. 进入 DirectDraw
+使用**点阵 LED** 时，可选择仅速度／档位、速度／档位加信息区，或再包含按钮文字的三个应用范围。滚动速度和燃油页布局也在同一设置页中调整。
 
-在 FlexBar 轻点入口一次。入口表示进入操作，不表示 OFFLINE。
+## 5. 绑定游戏按钮
 
-**预期结果：** 仪表盘打开；遥测就绪前可能显示等待/离线。
+1. 在插件设置中打开**绑定模式**并保存。
+2. 进入 **ETS2 → 选项 → 控制**，选择或添加 **Flexbar Rally** 输入设备。
+3. 打开游戏按键绑定界面，选中要绑定的功能，再轻点 FlexBar 上的对应按钮。
+4. 用 Bar 上的 **NEXT SET** 切换其他输入组。
+5. 完成后关闭绑定模式并保存。
 
-## 7. 加载驾驶存档
+保持车辆静止，先试一下灯光或双闪，确认游戏有响应。各按钮及长按操作见[完整绑定表](CONTROLS.zh-CN.md)。
 
-加载你正常使用的存档并进入卡车。
+## 6. 使用轮询与客运信息
 
-**预期结果：** 收到 CONNECTED 遥测后出现驾驶仪表。明确 SDK 暂停才显示 PAUSED，不是所有菜单都会触发暂停。
+轻点最左侧主题／页码切换页面，轻点中间信息区切换当前轮询。长按任务或挂车信息区，可回到默认车辆信息轮询。
 
-## 8. 设置语言与主题
+客运任务期间，默认轮询会加入站点列表、导航剩余距离和线路总里程。右侧显示满意度、升降趋势、前后 G 和左右 G。轻点这块区域恢复按钮，停止操作一个轮询周期后自动回到客运显示。货运任务保持普通视图。
 
-打开插件 Settings，选择设置语言和仪表盘语言（英文、中文或跟随），选择主题并保存。
+## 遇到问题时
 
-**预期结果：** 文字切换并跨启动保存；切换主题保留当前页码。
+- **一直等待 ETS2：** 检查桥接路径和 SDK 加载提示。游戏启动日志位于“文档”下的 `Euro Truck Simulator 2/game.log.txt`。
+- **没有客运字段：** 确认插件和 DLL 都已更新，再重启 ETS2 并加载客运任务。
+- **有读数但按钮无反应：** 检查 ETS2 的 Flexbar Rally 设备与绑定，完成后关闭绑定模式。
+- **连接状态反复切换：** 关闭重复运行的插件。仪表使用本机 UDP 端口 `29762`、`29763`。
 
-## 9. 绑定 generic input 设备
+插件日志位于 `%APPDATA%/FlexDesigner/data/plugins/com.local.ets2rally/logs/`。[反馈问题](https://github.com/ASJS-CAT/ETS2-FlexBar-Dashboard/issues)时，请附上游戏、插件和 FlexDesigner 版本。
 
-在插件设置启用绑定模式。在 ETS2 选项 → 控制中选择/添加 Flexbar Rally。在对应的按键/按钮绑定界面选择游戏功能，再点击 FlexBar 对应输入。NEXT SET 切换三组，详见 CONTROLS.zh-CN.md；游戏语言不同会影响功能名。
-
-**预期结果：** 绑定栏显示 Flexbar Rally 的输入，每个所需功能都有对应绑定。
-
-## 10. 退出绑定并测试
-
-关闭绑定模式并保存。保持游戏在前台，车辆静止；先测试灯光、双闪，再测试驻车制动，观察实际游戏与遥测反馈。
-
-**预期结果：** 游戏动作生效；持续高亮跟随遥测，camera/mirror 不会锁定伪 ON 状态。
-
-## 11. 测试页面与生命周期
-
-轻点左侧页码，轻点默认/JOB/T-INFO 轮询栏，测试暂停、Alt+Tab 与重连，按 RELEASE_CHECKLIST.md 验收。
-
-**预期结果：** 每次点击前进一项；短暂焦点或连接变化不清空行程。
-
-## 12. 故障定位
-
-检查 DLL 路径、game.log.txt、FlexDesigner 插件日志、设备绑定和 UDP 29762/29763 冲突，禁用重复副本，提供脱敏的版本及复现信息。
-
-**预期结果：** 明确故障属于入口、遥测还是输入绑定。
+[返回项目介绍](../README.zh-CN.md)
